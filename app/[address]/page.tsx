@@ -2,17 +2,26 @@ import { TransactionsList } from "@/components/txns-list";
 import { fetchAddressTransactions } from "@/app/lib/fetch-address-transactions";
 import { ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+
+
+const ADDRESS_REGEX = /^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{28,41}$/;
+const NAME_REGEX = /^[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{28,41}\.[a-zA-Z](?:[a-zA-Z0-9]|[-_]){0,39}$/;
 
 export default async function Activity({
   params,
 }: {
   params: Promise<{ address: string }>;
 }) {
-  // params contains parameters we can parse from the URL Route
   const { address } = await params;
 
-  // Once we know the address, we fetch the initial 20 transactions
-  const initialTransactions = await fetchAddressTransactions({ address });
+  // ✅ Validate the address BEFORE fetching
+  const trimmed = address?.trim();
+  if (!trimmed || (!ADDRESS_REGEX.test(trimmed) && !NAME_REGEX.test(trimmed))) {
+    notFound(); // Return 404 for invalid addresses like /favicon.ico
+  }
+
+  const initialTransactions = await fetchAddressTransactions({ address: trimmed });
 
   return (
     <main className="flex h-[100vh-4rem] flex-col p-8 gap-8">

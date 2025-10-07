@@ -6,11 +6,22 @@ import {
 } from "@stacks/connect";
 import { useEffect, useState } from "react";
 
+// ✅ Move these OUTSIDE the function - they should be singletons
+const appConfig = new AppConfig(["store_write"]);
+const userSession = new UserSession({ appConfig });
+
 export function useStacks() {
   const [userData, setUserData] = useState<UserData | null>(null);
 
-  const appConfig = new AppConfig(["store_write"]);
-  const userSession = new UserSession({ appConfig });
+  useEffect(() => {
+    if (userSession.isUserSignedIn()) {
+      setUserData(userSession.loadUserData());
+    } else if (userSession.isSignInPending()) {
+      userSession.handlePendingSignIn().then((userData) => {
+        setUserData(userData);
+      });
+    }
+  }, []);
 
   function connectWallet() {
     showConnect({
@@ -19,7 +30,6 @@ export function useStacks() {
         icon: "https://cryptologos.cc/logos/stacks-stx-logo.png",
       },
       onFinish: () => {
-        // FIXED: Just load the user data directly instead of reloading
         setUserData(userSession.loadUserData());
       },
       userSession,
@@ -30,16 +40,6 @@ export function useStacks() {
     userSession.signUserOut();
     setUserData(null);
   }
-
-  useEffect(() => {
-    if (userSession.isUserSignedIn()) {
-      setUserData(userSession.loadUserData());
-    } else if (userSession.isSignInPending()) {
-      userSession.handlePendingSignIn().then((userData) => {
-        setUserData(userData);
-      });
-    }
-  }, []); // Keep empty dependency array
 
   return { userData, connectWallet, disconnectWallet };
 }
